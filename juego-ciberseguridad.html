@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Ciberseguridad - Juan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        
+        .chat-container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            height: 90vh;
+            max-height: 700px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb);
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .profile-info h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .profile-info p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .progress-container {
+            margin-top: 10px;
+        }
+        
+        .progress-bar {
+            background: rgba(255,255,255,0.3);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: white;
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-text {
+            font-size: 11px;
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeInUp 0.5s ease forwards;
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+        
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .bot-avatar {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .message-content {
+            max-width: 250px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .message.bot .message-content {
+            background: #f3f4f6;
+            color: #374151;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+            padding: 12px 16px;
+            background: #f3f4f6;
+            border-radius: 18px;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: #9ca3af;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        .chat-actions {
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+            background: white;
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .action-button {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+        
+        .action-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .option-a {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .option-b {
+            background: linear-gradient(45deg, #f093fb, #f5576c);
+            color: white;
+        }
+        
+        .next-button {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .restart-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            margin-top: 15px;
+        }
+        
+        .results-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+        
+        .results-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 350px;
+            width: 100%;
+        }
+        
+        .results-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 24px;
+            color: white;
+        }
+        
+        .results-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #374151;
+            margin-bottom: 10px;
+        }
+        
+        .results-score {
+            font-size: 20px;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .results-message {
+            color: #6b7280;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .show {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="avatar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" fill="#374151"/>
+                    <circle cx="12" cy="9" r="3" fill="white"/>
+                    <path d="M6 20c0-4 2.5-6 6-6s6 2 6 6" fill="white"/>
+                    <rect x="8" y="6" width="8" height="3" rx="1" fill="#374151"/>
+                </svg>
+            </div>
+            <div class="profile-info">
+                <h1>Juan</h1>
+                <p>En línea ahora</p>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressBar"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressText">1/9</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Messages -->
+        <div class="chat-messages" id="messagesContainer">
+            <!-- Messages will be added here dynamically -->
+        </div>
+        
+        <!-- Actions -->
+        <div class="chat-actions" id="actionsContainer">
+            <!-- Action buttons will appear here -->
+        </div>
+    </div>
+    
+    <!-- Results Modal -->
+    <div class="results-modal" id="resultsModal">
+        <div class="results-content">
+            <div class="results-icon">🏆</div>
+            <h2 class="results-title">¡Juego Completado!</h2>
+            <div class="results-score" id="finalScore">Puntuación: 0/9</div>
+            <p class="results-message" id="finalMessage"></p>
+            <button class="action-button restart-button" onclick="restartGame()">
+                Jugar de nuevo 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Datos del juego
+        const scenarios = [
+            {
+                title: "CIBERBULLYING",
+                situation: "En un chat grupal comparten fotos tuyas con comentarios burlones y te etiquetan para humillarte.",
+                optionA: "Guardar capturas, bloquear a los agresores y contar a un adulto de confianza o a la plataforma.",
+                optionB: "Responder con insultos para defenderte.",
+                correctOption: "A",
+                explanation: "✅ Correcto. La respuesta adecuada es documentar el acoso, bloquear a los agresores y buscar ayuda de adultos o plataformas. Responder con insultos solo escalará el conflicto."
+            },
+            {
+                title: "COMPARTIR CONTENIDO ÍNTIMO O SEXUAL",
+                situation: "Alguien comparte una foto íntima que le enviaste en confianza sin tu permiso.",
+                optionA: "Enfurecerte y publicar mensajes para humillar a quien la compartió.",
+                optionB: "Guardar evidencia (capturas), solicitar la eliminación/reportar a la plataforma y pedir apoyo de un adulto o autoridad.",
+                correctOption: "B",
+                explanation: "✅ Correcto. Es importante mantener la calma, documentar la evidencia y buscar ayuda oficial. Humillar públicamente puede tener consecuencias legales."
+            },
+            {
+                title: "EXPOSICIÓN A CONTENIDOS INAPROPIADOS",
+                situation: "Un enlace te redirige a un sitio con imágenes o vídeos perturbadores e inapropiados.",
+                optionA: "Cerrar la pestaña, no interactuar, borrar historial/descargas y contarlo a un adulto si te afectó.",
+                optionB: "Seguir navegando para 'ver de qué se trata' o compartirlo con amigos.",
+                correctOption: "A",
+                explanation: "✅ Correcto. Lo mejor es cerrar inmediatamente, limpiar el historial y buscar apoyo si es necesario. Continuar navegando o compartir puede exponerte a más contenido dañino."
+            },
+            {
+                title: "GROOMING",
+                situation: "Un usuario que aparenta ser tu amigo te pide fotos y pregunta dónde vives.",
+                optionA: "Seguir conversando sin dar datos personales, pero no contarlo a nadie.",
+                optionB: "Cortar la comunicación, bloquear, guardar la conversación y contárselo a un adulto o denunciar.",
+                correctOption: "B",
+                explanation: "✅ Correcto. Esta es una clara señal de grooming. Es crucial cortar contacto inmediatamente, documentar todo y buscar ayuda de adultos de confianza."
+            },
+            {
+                title: "MORPHING",
+                situation: "Editan tu rostro sobre imágenes explícitas y las publican para avergonzarte.",
+                optionA: "Responder con humor o crear memes para 'restarle importancia'.",
+                optionB: "Guardar evidencias, reportar la publicación por falsificación/abuso, pedir su retirada y buscar apoyo legal o adulto.",
+                correctOption: "B",
+                explanation: "✅ Correcto. El morphing es un delito grave. Es importante documentar, reportar oficialmente y buscar apoyo legal. Minimizar el problema no lo resuelve."
+            },
+            {
+                title: "PHISHING",
+                situation: "Te llega un correo o mensaje que dice ser del banco pidiéndote usuario y contraseña para 'verificar la cuenta'.",
+                optionA: "No clicar, comprobar la veracidad contactando al banco por sus canales oficiales y reportar el intento.",
+                optionB: "Hacer clic y escribir tus credenciales para no tener problemas con la cuenta.",
+                correctOption: "A",
+                explanation: "✅ Correcto. Los bancos nunca piden credenciales por correo. Siempre verifica contactando directamente por canales oficiales y reporta estos intentos."
+            },
+            {
+                title: "SEXTORSIÓN",
+                situation: "Alguien amenaza con publicar fotos íntimas tuyas si no le pagas o le envías más material.",
+                optionA: "Pagar o enviar lo que pide para detener la amenaza.",
+                optionB: "No ceder, guardar toda la evidencia, cortar contacto y denunciar a la plataforma y a las autoridades.",
+                correctOption: "B",
+                explanation: "✅ Correcto. Ceder a la extorsión solo empeora la situación. Es crucial no pagar, documentar todo y denunciar a las autoridades competentes."
+            },
+            {
+                title: "SUPLANTACIÓN DE IDENTIDAD",
+                situation: "Crean un perfil falso haciéndose pasar por ti y envían mensajes ofensivos en tu nombre.",
+                optionA: "Reportar la cuenta por suplantación, avisar a tus contactos y pedir a la plataforma que la elimine.",
+                optionB: "Crear otra cuenta y publicar que la primera es falsa para 'complicar' la situación.",
+                correctOption: "A",
+                explanation: "✅ Correcto. La suplantación debe reportarse oficialmente. Crear más cuentas confunde a tus contactos y puede violar los términos de servicio."
+            },
+            {
+                title: "VIOLACIÓN DE CORRESPONDENCIA Y PRIVACIDAD",
+                situation: "Un compañero toma tu teléfono sin permiso y lee tus mensajes privados.",
+                optionA: "Entrar a su teléfono y leer su correspondencia para 'enseñarle una lección'.",
+                optionB: "Hablar con la persona para exigir que no lo vuelva a hacer, cambiar contraseñas y, si persiste, informarlo a un adulto o a la institución.",
+                correctOption: "B",
+                explanation: "✅ Correcto. Dos violaciones de privacidad no hacen un derecho. Es mejor establecer límites claros, proteger tu información y buscar ayuda oficial si es necesario."
+            }
+        ];
+
+        // Estado del juego
+        let currentScenario = 0;
+        let score = 0;
+        let gameState = 'intro'; // intro, playing, feedback, completed
+        let userAnswer = null;
+
+        // Referencias DOM
+        const messagesContainer = document.getElementById('messagesContainer');
+        const actionsContainer = document.getElementById('actionsContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const resultsModal = document.getElementById('resultsModal');
+        const finalScore = document.getElementById('finalScore');
+        const finalMessage = document.getElementById('finalMessage');
+
+        // Funciones de utilidad
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function updateProgress() {
+            const percent = ((currentScenario + 1) / scenarios.length) * 100;
+            progressBar.style.width = percent + '%';
+            progressText.textContent = `${currentScenario + 1}/9`;
+        }
+
+        function addMessage(type, content, delay = 0) {
+            setTimeout(() => {
+                // Remover indicador de escritura antes de agregar mensaje
+                const existingIndicator = document.getElementById('typingIndicator');
+                if (existingIndicator) {
+                    existingIndicator.remove();
+                }
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                const avatarDiv = document.createElement('div');
+                avatarDiv.className = 'message-avatar';
+                
+                if (type === 'bot') {
+                    avatarDiv.className += ' bot-avatar';
+                    avatarDiv.innerHTML = `
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="12" cy="9" r="3" fill="white"/>
+                            <path d="M6 20c0-4 2.5-6 6-6s6 2 6 6" fill="white"/>
+                            <rect x="8" y="6" width="8" height="3" rx="1" fill="#374151"/>
+                        </svg>
+                    `;
+                }
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+                
+                messageDiv.appendChild(avatarDiv);
+                messageDiv.appendChild(contentDiv);
+                messagesContainer.appendChild(messageDiv);
+                
+                setTimeout(scrollToBottom, 100);
+            }, delay);
+        }
+
+        function showTyping(duration = 1500) {
+            // Remover indicador existente si hay uno
+            const existingIndicator = document.getElementById('typingIndicator');
+            if (existingIndicator) {
+                existingIndicator.remove();
+            }
+            
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typingIndicator';
+            
+            typingDiv.innerHTML = `
+                <div class="message-avatar bot-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="12" cy="9" r="3" fill="white"/>
+                        <path d="M6 20c0-4 2.5-6 6-6s6 2 6 6" fill="white"/>
+                        <rect x="8" y="6" width="8" height="3" rx="1" fill="#374151"/>
+                    </svg>
+                </div>
+                <div class="typing-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(typingDiv);
+            scrollToBottom();
+            
+            setTimeout(() => {
+                const indicator = document.getElementById('typingIndicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            }, duration);
+        }
+
+        function showActions(type) {
+            actionsContainer.innerHTML = '';
+            
+            if (type === 'scenario') {
+                const scenario = scenarios[currentScenario];
+                const buttonsDiv = document.createElement('div');
+                buttonsDiv.className = 'action-buttons';
+                
+                const buttonA = document.createElement('button');
+                buttonA.className = 'action-button option-a';
+                buttonA.textContent = `A) ${scenario.optionA}`;
+                buttonA.onclick = () => handleAnswer('A');
+                
+                const buttonB = document.createElement('button');
+                buttonB.className = 'action-button option-b';
+                buttonB.textContent = `B) ${scenario.optionB}`;
+                buttonB.onclick = () => handleAnswer('B');
+                
+                buttonsDiv.appendChild(buttonA);
+                buttonsDiv.appendChild(buttonB);
+                actionsContainer.appendChild(buttonsDiv);
+                
+            } else if (type === 'next') {
+                const nextButton = document.createElement('button');
+                nextButton.className = 'action-button next-button';
+                nextButton.textContent = currentScenario < scenarios.length - 1 ? 'Siguiente situación ➡️' : 'Ver resultados 🏆';
+                nextButton.onclick = handleNext;
+                actionsContainer.appendChild(nextButton);
+            }
+        }
+
+        function handleAnswer(choice) {
+            const scenario = scenarios[currentScenario];
+            userAnswer = choice;
+            
+            const chosenOption = choice === 'A' ? scenario.optionA : scenario.optionB;
+            const isCorrect = choice === scenario.correctOption;
+            
+            if (isCorrect) {
+                score++;
+            }
+            
+            actionsContainer.innerHTML = '';
+            addMessage('user', `${choice}) ${chosenOption}`);
+            
+            // Respuesta inmediata
+            setTimeout(() => {
+                showTyping(1500);
+                if (isCorrect) {
+                    addMessage('bot', '🎉 ¡Excelente elección!', 1500);
+                } else {
+                    addMessage('bot', '❌ No es la mejor opción. Te explico por qué:', 1500);
+                }
+            }, 500);
+            
+            // Explicación después de la respuesta
+            setTimeout(() => {
+                showTyping(2000);
+                addMessage('bot', scenario.explanation, 2000);
+            }, 2500);
+            
+            // Botón siguiente
+            setTimeout(() => {
+                showActions('next');
+            }, 5500);
+            
+            gameState = 'feedback';
+        }
+
+        function handleNext() {
+            if (currentScenario < scenarios.length - 1) {
+                currentScenario++;
+                updateProgress();
+                actionsContainer.innerHTML = '';
+                gameState = 'playing';
+                playScenario();
+            } else {
+                gameState = 'completed';
+                showResults();
+            }
+        }
+
+        function playScenario() {
+            const scenario = scenarios[currentScenario];
+            
+            // Mensaje 1: Título de la situación
+            showTyping(1500);
+            addMessage('bot', `📱 Situación ${currentScenario + 1}/9: ${scenario.title}`, 1500);
+            
+            // Mensaje 2: Descripción de la situación
+            setTimeout(() => {
+                showTyping(2000);
+                addMessage('bot', scenario.situation, 2000);
+            }, 2500);
+            
+            // Mensaje 3: Pregunta
+            setTimeout(() => {
+                showTyping(1500);
+                addMessage('bot', '¿Qué me recomiendas que haga? 🤔', 1500);
+            }, 5500);
+            
+            // Mostrar botones de acción
+            setTimeout(() => {
+                showActions('scenario');
+            }, 8000);
+        }
+
+        function showResults() {
+            const percentage = (score / scenarios.length) * 100;
+            let message = "";
+            
+            if (percentage >= 90) {
+                message = "¡Increíble! Eres un experto en ciberseguridad. 🛡️";
+            } else if (percentage >= 70) {
+                message = "¡Muy bien! Tienes buenos conocimientos de seguridad. 👍";
+            } else if (percentage >= 50) {
+                message = "Buen trabajo, pero hay espacio para mejorar. 📚";
+            } else {
+                message = "Necesitas practicar más sobre ciberseguridad. ¡Sigue aprendiendo! 💪";
+            }
+            
+            finalScore.textContent = `Puntuación: ${score}/${scenarios.length}`;
+            finalMessage.textContent = message;
+            resultsModal.classList.add('show');
+        }
+
+        function restartGame() {
+            currentScenario = 0;
+            score = 0;
+            gameState = 'intro';
+            userAnswer = null;
+            
+            messagesContainer.innerHTML = '';
+            actionsContainer.innerHTML = '';
+            resultsModal.classList.remove('show');
+            
+            updateProgress();
+            startGame();
+        }
+
+        function startGame() {
+            addMessage('bot', '¡Hola! 👋 Soy Juan. Te voy a contar sobre 9 situaciones que me han pasado en internet y necesito tu consejo sobre qué hacer. ¿Me ayudas?');
+            
+            setTimeout(() => {
+                gameState = 'playing';
+                playScenario();
+            }, 3000);
+        }
+
+        // Inicializar el juego
+        updateProgress();
+        startGame();
+    </script>
+</body>
+</html>
